@@ -1,6 +1,8 @@
 name: Build APK LazzyEmu
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -8,7 +10,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Ekstrak zip
         run: |
-          unzip -o '*.zip' -d unzipped
+          unzip -o LazzyEmu.zip -d unzipped
           cp "$(find unzipped -name lazzyemu.patch | head -n 1)" lazzyemu.patch
       - name: Ambil PPSSPP
         run: |
@@ -25,4 +27,10 @@ jobs:
           java-version: '17'
       - name: Build APK
         working-directory: ppsspp
-        run: ./gradlew assembleNormalOptimized -PANDROID_VERSION_CODE=1 -PANDROID_VERSION_NAME=1.
+        run: ./gradlew assembleNormalOptimized -PANDROID_VERSION_CODE=1 -PANDROID_VERSION_NAME=1.0 --stacktrace
+      - name: Rilis APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "$(find ppsspp/android/build/outputs/apk -name '*.apk' | head -n 1)" LazzyEmu.apk
+          gh release create "v1.0-${{ github.run_number }}" LazzyEmu.apk --title "LazzyEmu 1.0 (build ${{ github.run_number }})" --notes "Turunan PPSSPP (GPL 2.0+): https://github.com/hrydgard/ppsspp"
