@@ -1,0 +1,28 @@
+name: Build APK LazzyEmu
+on:
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ekstrak zip
+        run: |
+          unzip -o '*.zip' -d unzipped
+          cp "$(find unzipped -name lazzyemu.patch | head -n 1)" lazzyemu.patch
+      - name: Ambil PPSSPP
+        run: |
+          git init ppsspp
+          cd ppsspp
+          git remote add origin https://github.com/hrydgard/ppsspp.git
+          git fetch --depth 1 origin 4f87cb7ac3a5a818ffbe026c3a9509a02e77e9bc
+          git checkout FETCH_HEAD
+          git submodule update --init --recursive --depth 1
+          git apply ../lazzyemu.patch
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build APK
+        working-directory: ppsspp
+        run: ./gradlew assembleNormalOptimized -PANDROID_VERSION_CODE=1 -PANDROID_VERSION_NAME=1.
